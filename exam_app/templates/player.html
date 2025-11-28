@@ -1,0 +1,269 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ミュージックプレーヤー - ホーム</title>
+    <style>
+        body {
+            background-image: url("{% static 'pb.jpg' %}") !important;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+    <div class="desktop-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🎵 音楽</h1>
+            </div>
+            
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="{% url 'player' %}" class="nav-link active">
+                            <span class="nav-icon">🏠</span>
+                            <span>ホーム</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'library' %}" class="nav-link">
+                            <span class="nav-icon">📚</span>
+                            <span>ライブラリ</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'upload_page' %}" class="nav-link">
+                            <span class="nav-icon">⬆️</span>
+                            <span>アップロード</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="stats">
+                <h3>統計</h3>
+                <div class="stat-item">
+                    <span class="stat-label">総楽曲数</span>
+                    <span class="stat-value">{{ total_songs }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">再生中</h1>
+                <p class="page-subtitle">あなたの個人音楽プレーヤー</p>
+            </div>
+
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Current Playing Song -->
+            {% if current_song %}
+            <div class="player-container">
+                <div class="current-song">
+                    <div class="album-art">
+                        {% if current_song.cover_image %}
+                            <img src="{{ current_song.cover_image.url }}" alt="{{ current_song.title }}">
+                        {% else %}
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                            </svg>
+                        {% endif %}
+                    </div>
+                    <div class="song-details">
+                        <h2>{{ current_song.title }}</h2>
+                        <p>{{ current_song.artist }}</p>
+                        {% if current_song.album %}
+                        <p style="font-size: 14px; color: #6b7280;">{{ current_song.album }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Hidden Audio Element -->
+                <audio id="audioPlayer" autoplay>
+                    <source src="{{ current_song.audio_file.url }}" type="audio/mpeg">
+                    お使いのブラウザはオーディオ要素をサポートしていません。
+                </audio>
+
+                <!-- Custom Audio Player -->
+                <div class="custom-audio-player">
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progressBar">
+                            <div class="progress-filled" id="progressFilled"></div>
+                        </div>
+                        <div class="time-display">
+                            <span id="currentTime">0:00</span>
+                            <span id="duration">0:00</span>
+                        </div>
+                    </div>
+
+                    <div class="audio-controls">
+                        <button class="control-btn" id="prevBtn" title="前へ">⏮️</button>
+                        <button class="control-btn play-pause" id="playPauseBtn" title="再生/一時停止">▶️</button>
+                        <button class="control-btn" id="nextBtn" title="次へ">⏭️</button>
+                    </div>
+
+                    <div class="volume-control">
+                        <span class="volume-icon" id="volumeIcon">🔊</span>
+                        <div class="volume-slider" id="volumeSlider">
+                            <div class="volume-filled" id="volumeFilled"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                const audio = document.getElementById('audioPlayer');
+                const playPauseBtn = document.getElementById('playPauseBtn');
+                const progressBar = document.getElementById('progressBar');
+                const progressFilled = document.getElementById('progressFilled');
+                const currentTimeEl = document.getElementById('currentTime');
+                const durationEl = document.getElementById('duration');
+                const volumeSlider = document.getElementById('volumeSlider');
+                const volumeFilled = document.getElementById('volumeFilled');
+                const volumeIcon = document.getElementById('volumeIcon');
+
+                // Format time helper
+                function formatTime(seconds) {
+                    if (isNaN(seconds)) return '0:00';
+                    const mins = Math.floor(seconds / 60);
+                    const secs = Math.floor(seconds % 60);
+                    return `${mins}:${secs.toString().padStart(2, '0')}`;
+                }
+
+                // Play/Pause
+                playPauseBtn.addEventListener('click', () => {
+                    if (audio.paused) {
+                        audio.play();
+                        playPauseBtn.textContent = '⏸️';
+                    } else {
+                        audio.pause();
+                        playPauseBtn.textContent = '▶️';
+                    }
+                });
+
+                // Update progress bar
+                audio.addEventListener('timeupdate', () => {
+                    const percent = (audio.currentTime / audio.duration) * 100;
+                    progressFilled.style.width = percent + '%';
+                    currentTimeEl.textContent = formatTime(audio.currentTime);
+                });
+
+                // Set duration when loaded
+                audio.addEventListener('loadedmetadata', () => {
+                    durationEl.textContent = formatTime(audio.duration);
+                });
+
+                // Seek functionality - click on progress bar
+                progressBar.addEventListener('click', (e) => {
+                    const rect = progressBar.getBoundingClientRect();
+                    const percent = (e.clientX - rect.left) / rect.width;
+                    audio.currentTime = percent * audio.duration;
+                });
+
+                // Volume control
+                volumeSlider.addEventListener('click', (e) => {
+                    const rect = volumeSlider.getBoundingClientRect();
+                    const percent = (e.clientX - rect.left) / rect.width;
+                    audio.volume = Math.max(0, Math.min(1, percent));
+                    volumeFilled.style.width = (percent * 100) + '%';
+                    updateVolumeIcon(audio.volume);
+                });
+
+                // Update volume icon
+                function updateVolumeIcon(volume) {
+                    if (volume === 0) {
+                        volumeIcon.textContent = '🔇';
+                    } else if (volume < 0.5) {
+                        volumeIcon.textContent = '🔉';
+                    } else {
+                        volumeIcon.textContent = '🔊';
+                    }
+                }
+
+                // Auto-play handling
+                audio.addEventListener('play', () => {
+                    playPauseBtn.textContent = '⏸️';
+                });
+
+                audio.addEventListener('pause', () => {
+                    playPauseBtn.textContent = '▶️';
+                });
+
+                // Set initial volume
+                audio.volume = 0.7;
+                volumeFilled.style.width = '70%';
+            </script>
+            {% else %}
+            <div class="player-container">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                    <h3>選択された曲はありません</h3>
+                    <p>アップロードまたは曲を選択して再生を開始してください</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recent Songs -->
+            <div class="page-header">
+                <h2 style="color: #e8eaed; font-size: 1.8em; font-weight: 300;">最近のアップロード</h2>
+            </div>
+
+            {% if songs %}
+            <div class="songs-grid">
+                {% for song in songs %}
+                <div class="song-card {% if current_song and current_song.id == song.id %}active{% endif %}">
+                    <div class="card-cover">
+                        {% if song.cover_image %}
+                            <img src="{{ song.cover_image.url }}" alt="{{ song.title }}">
+                        {% else %}
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                            </svg>
+                        {% endif %}
+                    </div>
+                    <div class="card-info">
+                        <div class="card-title">{{ song.title }}</div>
+                        <div class="card-artist">{{ song.artist }}</div>
+                        {% if song.album %}
+                        <div class="card-album">{{ song.album }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="card-actions">
+                        <a href="{% url 'play_song' song.id %}" class="btn btn-play">▶️ 再生</a>
+                        <form method="post" action="{% url 'delete_song' song.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-delete" onclick="return confirm('この曲を削除しますか？')">🗑️</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                </svg>
+                <h3>まだ曲がありません</h3>
+                <p>音楽をアップロードして始めましょう！</p>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

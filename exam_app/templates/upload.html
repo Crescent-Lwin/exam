@@ -1,0 +1,111 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音楽をアップロード</title>
+    <style>
+        body {
+            background-image: url("{% static 'pb.jpg' %}") !important;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+    <div class="desktop-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🎵 音楽</h1>
+            </div>
+            
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="{% url 'player' %}" class="nav-link">
+                            <span class="nav-icon">🏠</span>
+                            <span>ホーム</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'library' %}" class="nav-link">
+                            <span class="nav-icon">📚</span>
+                            <span>ライブラリ</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'upload_page' %}" class="nav-link active">
+                            <span class="nav-icon">⬆️</span>
+                            <span>アップロード</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="stats">
+                <h3>統計</h3>
+                <div class="stat-item">
+                    <span class="stat-label">総楽曲数</span>
+                    <span class="stat-value">{{ total_songs }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">音楽をアップロード</h1>
+                <p class="page-subtitle">ライブラリに新しい曲を追加</p>
+            </div>
+
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Upload Form -->
+            <div class="upload-container">
+                <form method="post" enctype="multipart/form-data" action="{% url 'upload_song' %}" class="upload-form">
+                    {% csrf_token %}
+                    
+                    <div class="form-group">
+                        <label for="title">曲のタイトル *</label>
+                        <input type="text" id="title" name="title" required placeholder="曲のタイトルを入力">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="artist">アーティスト *</label>
+                        <input type="text" id="artist" name="artist" required placeholder="アーティスト名を入力">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="album">アルバム（任意）</label>
+                        <input type="text" id="album" name="album" placeholder="アルバム名を入力">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="audio_file">音声ファイル *</label>
+                        <input type="file" id="audio_file" name="audio_file" accept="audio/*" required>
+                        <span class="form-note">対応形式: MP3, WAV, OGG, FLAC</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cover_image">カバー画像（任意）</label>
+                        <input type="file" id="cover_image" name="cover_image" accept="image/*">
+                        <span class="form-note">推奨サイズ: 500x500px以上</span>
+                    </div>
+
+                    <button type="submit" class="btn-upload">⬆️ 曲をアップロード</button>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

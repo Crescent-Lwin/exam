@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音楽ライブラリ</title>
+    <style>
+        body {
+            background-image: url("{% static 'pb.jpg' %}") !important;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+    <div class="desktop-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🎵 音楽</h1>
+            </div>
+            
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="{% url 'player' %}" class="nav-link">
+                            <span class="nav-icon">🏠</span>
+                            <span>ホーム</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'library' %}" class="nav-link active">
+                            <span class="nav-icon">📚</span>
+                            <span>ライブラリ</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'upload_page' %}" class="nav-link">
+                            <span class="nav-icon">⬆️</span>
+                            <span>アップロード</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="stats">
+                <h3>統計</h3>
+                <div class="stat-item">
+                    <span class="stat-label">総楽曲数</span>
+                    <span class="stat-value">{{ total_songs }}</span>
+                </div>
+                {% if search_query %}
+                <div class="stat-item">
+                    <span class="stat-label">検索結果</span>
+                    <span class="stat-value">{{ songs.count }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">音楽ライブラリ</h1>
+                <p class="page-subtitle">すべての音楽コレクションを閲覧</p>
+            </div>
+
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Search Bar -->
+            <div class="search-bar">
+                <form method="get" action="{% url 'library' %}" class="search-form">
+                    <input 
+                        type="text" 
+                        name="search" 
+                        class="search-input" 
+                        placeholder="タイトル、アーティスト、またはアルバムで検索..."
+                        value="{{ search_query }}"
+                    >
+                    <button type="submit" class="search-btn">🔍 検索</button>
+                </form>
+            </div>
+
+            {% if search_query %}
+            <div style="margin-bottom: 20px;">
+                <p style="color: #9aa0a6; font-size: 15px;">
+                    検索結果: <span style="color: #e8eaed; font-weight: 500;">"{{ search_query }}"</span>
+                    <a href="{% url 'library' %}" style="color: rgba(100, 120, 200, 0.8); margin-left: 15px; text-decoration: none;">検索をクリア</a>
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- All Songs Grid -->
+            {% if songs %}
+            <div class="songs-grid">
+                {% for song in songs %}
+                <div class="song-card">
+                    <div class="card-cover">
+                        {% if song.cover_image %}
+                            <img src="{{ song.cover_image.url }}" alt="{{ song.title }}">
+                        {% else %}
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                            </svg>
+                        {% endif %}
+                    </div>
+                    <div class="card-info">
+                        <div class="card-title">{{ song.title }}</div>
+                        <div class="card-artist">{{ song.artist }}</div>
+                        {% if song.album %}
+                        <div class="card-album">アルバム: {{ song.album }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="card-actions">
+                        <a href="{% url 'play_song' song.id %}" class="btn btn-play">▶️ 再生</a>
+                        <form method="post" action="{% url 'delete_song' song.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-delete" onclick="return confirm('{{ song.title }}を削除しますか？')">🗑️</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="pagination">
+                <span class="pagination-info">
+                    ページ {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 
+                    (全 {{ total_songs }} 曲)
+                </span>
+
+                {% if page_obj.has_previous %}
+                    <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">⏮️ 最初</a>
+                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">⬅️ 前へ</a>
+                {% else %}
+                    <span class="page-link disabled">⏮️ 最初</span>
+                    <span class="page-link disabled">⬅️ 前へ</span>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="page-link active">{{ num }}</span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+                    {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+                    {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+                        <span class="page-dots">...</span>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">次へ ➡️</a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">最後 ⏭️</a>
+                {% else %}
+                    <span class="page-link disabled">次へ ➡️</span>
+                    <span class="page-link disabled">最後 ⏭️</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                </svg>
+                {% if search_query %}
+                <h3>結果が見つかりません</h3>
+                <p>"{{ search_query }}" に一致する曲がありません。別の検索用語を試してください。</p>
+                {% else %}
+                <h3>ライブラリに曲がありません</h3>
+                <p>音楽をアップロードしてライブラリを構築しましょう！</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>
